@@ -40,6 +40,38 @@ const WIDTH_MAP: Record<string, string> = {
   '5/6': '83.33',
 };
 
+/**
+ * Decode base64 or URL-encoded content that VC sometimes stores in vc_raw_html.
+ */
+function decodeRawContent(content: string): string {
+  const trimmed = content.trim();
+
+  // Try base64 decode
+  if (/^[A-Za-z0-9+/=\s]+$/.test(trimmed) && trimmed.length > 20) {
+    try {
+      const decoded = Buffer.from(trimmed, 'base64').toString('utf-8');
+      // Validate it looks like HTML/text (not binary)
+      if (decoded.includes('<') || decoded.includes('&') || /\w/.test(decoded)) {
+        return decoded;
+      }
+    } catch {
+      // Not valid base64, fall through
+    }
+  }
+
+  // Try URL decode
+  try {
+    const decoded = decodeURIComponent(trimmed);
+    if (decoded !== trimmed) {
+      return decoded;
+    }
+  } catch {
+    // Not URL encoded
+  }
+
+  return trimmed;
+}
+
 function resolveWidth(width?: string): string | undefined {
   if (!width) return undefined;
   return WIDTH_MAP[width] || width;
@@ -174,10 +206,26 @@ function convertNode(
 
     case 'vc_raw_html':
     case 'vc_raw_js': {
-      // Pass through as HTML paragraph
+      // Decode base64 or URL-encoded content, then pass through
       if (node.content) {
-        blocks.push(serializeParagraph(node.content));
+        const decoded = decodeRawContent(node.content);
+        blocks.push(...splitHTMLToBlocks(decoded));
       }
+      break;
+    }
+
+    case 'vc_gitem':
+    case 'vc_gitem_post_title':
+    case 'vc_gitem_post_excerpt':
+    case 'vc_gitem_image':
+    case 'vc_basic_grid':
+    case 'vc_masonry_grid': {
+      // Grid items are typically used for archive pages - flag for deletion
+      flags.push({
+        type: 'grid_item',
+        description: `${node.tag} found - likely archive template, flag for removal`,
+        data: { tag: node.tag },
+      });
       break;
     }
 
@@ -204,7 +252,15 @@ export function convertToGutenberg(
   const allBlocks: string[] = [];
 
   for (const node of ast) {
-    allBlocks.push(...convertNode(node, flags, options));
+    try {
+      allBlocks.push(...convertNode(node, flags, options));
+    } catch (err) {
+      flags.push({
+        type: 'conversion_error',
+        description: `Error converting ${node.tag}: ${err instanceof Error ? err.message : String(err)}`,
+        data: { tag: node.tag },
+      });
+    }
   }
 
   const blocks = allBlocks.join('\n\n');

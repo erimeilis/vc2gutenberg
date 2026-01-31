@@ -185,6 +185,44 @@ describe('Full pipeline integration', () => {
     }
   });
 
+  it('handles vc_row_inner as nested row', () => {
+    const content = '[vc_row][vc_column][vc_row_inner][vc_column_inner width="1/2"][vc_column_text]<p>Inner left</p>[/vc_column_text][/vc_column_inner][vc_column_inner width="1/2"][vc_column_text]<p>Inner right</p>[/vc_column_text][/vc_column_inner][/vc_row_inner][/vc_column][/vc_row]';
+    const ast = buildAST(tokenize(content));
+    const result = convertToGutenberg(ast);
+
+    // Inner row with 2 columns should produce wp:columns
+    expect(result.blocks).toContain('<!-- wp:columns');
+    expect(result.blocks).toContain('Inner left');
+    expect(result.blocks).toContain('Inner right');
+  });
+
+  it('decodes base64 content in vc_raw_html', () => {
+    // Base64 of "<p>Hello World</p>"
+    const b64 = Buffer.from('<p>Hello World</p>').toString('base64');
+    const content = `[vc_row][vc_column][vc_raw_html]${b64}[/vc_raw_html][/vc_column][/vc_row]`;
+    const ast = buildAST(tokenize(content));
+    const result = convertToGutenberg(ast);
+
+    expect(result.blocks).toContain('Hello World');
+  });
+
+  it('flags vc_basic_grid for removal', () => {
+    const content = '[vc_row][vc_column][vc_basic_grid post_type="post" max_items="10"][/vc_column][/vc_row]';
+    const ast = buildAST(tokenize(content));
+    const result = convertToGutenberg(ast);
+
+    expect(result.flags.some((f) => f.type === 'grid_item')).toBe(true);
+  });
+
+  it('gracefully handles conversion errors without throwing', () => {
+    // Even with unusual content, the pipeline should not throw
+    const oddContent = '[vc_row][vc_column][vc_column_text][/vc_column_text][/vc_column][/vc_row]';
+    expect(() => {
+      const ast = buildAST(tokenize(oddContent));
+      convertToGutenberg(ast);
+    }).not.toThrow();
+  });
+
   it('full pipeline round-trip does not throw', () => {
     for (const content of Object.values(FIXTURES)) {
       expect(() => {
