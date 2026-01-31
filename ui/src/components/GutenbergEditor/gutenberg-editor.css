@@ -1,0 +1,119 @@
+/* Gutenberg Editor */
+.gutenberg-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.editor-header h3 {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+}
+
+.editor-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.editor-tabs .btn {
+  font-size: 11px;
+  padding: 3px 10px;
+}
+
+.editor-content {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* Preview mode */
+.editor-preview {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.block-preview {
+  position: relative;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+}
+
+.block-label {
+  position: absolute;
+  top: -8px;
+  left: 8px;
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 0 4px;
+  background: var(--bg-secondary);
+  color: var(--accent);
+  border-radius: 2px;
+}
+
+.block-html {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.block-html h1, .block-html h2, .block-html h3,
+.block-html h4, .block-html h5, .block-html h6 {
+  margin: 4px 0;
+  color: var(--text-primary);
+}
+
+.block-html p {
+  margin: 4px 0;
+}
+
+.block-html ul, .block-html ol {
+  padding-left: 20px;
+  margin: 4px 0;
+}
+
+.block-html img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+/* Code mode */
+.editor-code {
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: none;
+  resize: none;
+  outline: none;
+}
+
+/* Block type colors */
+.block-preview--paragraph { border-left: 3px solid var(--text-secondary); }
+.block-preview--heading { border-left: 3px solid var(--accent); }
+.block-preview--columns { border-left: 3px solid var(--success); }
+.block-preview--image { border-left: 3px solid var(--warning); }
+.block-preview--list { border-left: 3px solid #a78bfa; }
+.block-preview--separator { border-left: 3px solid var(--border); }
+.block-preview--button { border-left: 3px solid var(--accent); }
