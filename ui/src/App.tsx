@@ -5,6 +5,7 @@ import { ReviewQueue } from './components/ReviewQueue/ReviewQueue';
 import { SourcePreview } from './components/SourcePreview/SourcePreview';
 import { GutenbergEditor } from './components/GutenbergEditor/GutenbergEditor';
 import { ActionBar } from './components/ActionBar/ActionBar';
+import { Settings } from './components/Settings/Settings';
 
 interface PostDetail {
   post_id: number;
@@ -69,15 +70,7 @@ function ReviewMain({
   );
 }
 
-function SettingsView() {
-  const { t } = useTranslation('settings');
-  return (
-    <div>
-      <h2>{t('title')}</h2>
-      <p className="text-muted">Settings will be implemented in Task 15.</p>
-    </div>
-  );
-}
+// Settings is now a full component in ./components/Settings/Settings
 
 export function App() {
   const [activePostId, setActivePostId] = useState<number | null>(null);
@@ -128,7 +121,7 @@ export function App() {
           />
         </div>
       }
-      settingsView={<SettingsView />}
+      settingsView={<Settings />}
     />
   );
 }

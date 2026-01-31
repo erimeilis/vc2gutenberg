@@ -2,34 +2,32 @@
   "title": "Settings",
   "appearance": {
     "title": "Appearance",
-    "theme": "Theme",
     "language": "Language"
   },
   "connection": {
     "title": "Database Connection",
-    "status": "Status",
+    "wordpress": "WordPress (MySQL)",
+    "sqlite": "App Database (SQLite)",
     "connected": "Connected",
     "disconnected": "Disconnected",
-    "source": "Source",
-    "autoDiscovered": "Auto-discovered from wp-config.php",
-    "envFile": "Configured via .env",
-    "vcPosts": "Posts with VC",
-    "testConnection": "Test Connection"
+    "test": "Test Connection",
+    "testing": "Testing..."
   },
   "conversion": {
-    "title": "Conversion",
-    "autoSyncTranslations": "Auto-sync translations",
-    "autoRemoveFeatured": "Auto-remove featured images",
-    "backupOriginal": "Backup original content"
+    "title": "Conversion Options",
+    "autoSync": "Auto-sync translation pairs",
+    "autoRemoveImages": "Auto-remove featured images from content",
+    "backup": "Backup original content before saving"
   },
   "progress": {
     "title": "Migration Progress",
+    "total": "Total",
     "pending": "Pending",
     "accepted": "Accepted",
     "rejected": "Rejected",
     "skipped": "Skipped",
-    "exportReport": "Export Report",
-    "resetAll": "Reset All",
-    "resetConfirm": "This will reset all conversion data. Are you sure?"
+    "patterns": "Patterns",
+    "export": "Export Report (CSV)",
+    "exporting": "Exporting..."
   }
 }
