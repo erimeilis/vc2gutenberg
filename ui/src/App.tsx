@@ -1,16 +1,22 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Layout } from './components/Layout/Layout';
+import { ReviewQueue } from './components/ReviewQueue/ReviewQueue';
 
-function ReviewSidebar() {
-  const { t } = useTranslation('review');
-  return <div className="text-muted">{t('queue.noPatterns')}</div>;
-}
-
-function ReviewMain() {
+function ReviewMain({ postId }: { postId: number | null }) {
   const { t } = useTranslation('common');
+
+  if (!postId) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+        <p className="text-muted">{t('status.noData')}</p>
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-      <p className="text-muted">{t('status.noData')}</p>
+      <p className="text-muted">Post #{postId} selected - preview coming in Task 12</p>
     </div>
   );
 }
@@ -26,10 +32,17 @@ function SettingsView() {
 }
 
 export function App() {
+  const [activePostId, setActivePostId] = useState<number | null>(null);
+
   return (
     <Layout
-      sidebar={<ReviewSidebar />}
-      main={<ReviewMain />}
+      sidebar={
+        <ReviewQueue
+          activePostId={activePostId}
+          onSelectPost={setActivePostId}
+        />
+      }
+      main={<ReviewMain postId={activePostId} />}
       settingsView={<SettingsView />}
     />
   );

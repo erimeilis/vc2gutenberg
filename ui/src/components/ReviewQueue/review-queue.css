@@ -1,0 +1,139 @@
+/* Review Queue */
+.review-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rq-loading,
+.rq-empty {
+  padding: 16px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* Filters */
+.rq-filters {
+  display: flex;
+  gap: 4px;
+  padding: 4px 0;
+  flex-wrap: wrap;
+}
+
+.rq-filter-select {
+  flex: 1;
+  min-width: 80px;
+  padding: 4px 6px;
+  font-size: 12px;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.rq-filter-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Pattern list */
+.rq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Pattern group */
+.rq-pattern-group {
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.rq-pattern-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 12px;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--transition);
+}
+
+.rq-pattern-header:hover {
+  background: var(--border);
+}
+
+.rq-pattern-arrow {
+  font-size: 10px;
+  color: var(--text-secondary);
+  width: 12px;
+}
+
+.rq-pattern-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.rq-pattern-counts {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.rq-pattern-posts {
+  padding-left: 12px;
+}
+
+/* Post item */
+.rq-post-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: transparent;
+  color: var(--text-primary);
+  border: none;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: all var(--transition);
+}
+
+.rq-post-item:hover {
+  background: var(--bg-panel);
+}
+
+.rq-post-item--active {
+  border-left-color: var(--accent);
+  background: var(--bg-panel);
+}
+
+.rq-post-id {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.rq-post-type {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.rq-post-lang {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--accent);
+}
