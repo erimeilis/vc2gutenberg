@@ -33,7 +33,7 @@ export function createRoutes(ctx: RouteContext): Router {
       } catch {
         // WP DB not connected
       }
-      res.json({ status: 'ok', dbConnected, postCount: stats.total });
+      res.json({ status: 'ok', wordpress: dbConnected, sqlite: true, postCount: stats.total });
     } catch (err) {
       res.status(500).json({ error: String(err) });
     }
@@ -157,18 +157,23 @@ export function createRoutes(ctx: RouteContext): Router {
       }
 
       // Auto-sync translation pair if fingerprints match
-      let pairSynced = false;
+      let pairAutoSynced = false;
+      let pairDifferent = false;
       if (post.translation_pair_id) {
         const pair = appDb.getPost(post.translation_pair_id);
-        if (pair && pair.status === 'pending' && pair.fingerprint === post.fingerprint) {
-          const pairContent = pair.user_edited_content || pair.converted_content;
-          await saveConvertedContent(wpPool, wpPrefix, pair.post_id, pairContent, pair.original_content);
-          appDb.updatePostStatus(pair.post_id, 'accepted');
-          pairSynced = true;
+        if (pair && pair.status === 'pending') {
+          if (pair.fingerprint === post.fingerprint) {
+            const pairContent = pair.user_edited_content || pair.converted_content;
+            await saveConvertedContent(wpPool, wpPrefix, pair.post_id, pairContent, pair.original_content);
+            appDb.updatePostStatus(pair.post_id, 'accepted');
+            pairAutoSynced = true;
+          } else {
+            pairDifferent = true;
+          }
         }
       }
 
-      res.json({ success: true, pairSynced });
+      res.json({ success: true, pairAutoSynced, pairDifferent });
     } catch (err) {
       res.status(500).json({ error: String(err) });
     }
