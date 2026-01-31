@@ -1,17 +1,18 @@
 {
   "actions": {
     "accept": "Accept",
-    "acceptPattern": "Accept Pattern ({{count}} pages)",
-    "reject": "Reject → Later",
+    "acceptPattern": "Accept Pattern",
+    "reject": "Reject",
     "skip": "Skip",
-    "prev": "Previous",
+    "prev": "Prev",
     "next": "Next"
   },
   "status": {
     "pending": "Pending",
     "accepted": "Accepted",
     "rejected": "Rejected",
-    "skipped": "Skipped"
+    "skipped": "Skipped",
+    "loading": "Loading..."
   },
   "flags": {
     "imageMatchesFeatured": "Matches featured image — will be removed",
@@ -34,16 +35,30 @@
     "title": "Converted (Gutenberg)"
   },
   "dialog": {
+    "acceptTitle": "Accept Post",
+    "acceptMessage": "Save converted content for post #{{id}} to WordPress?",
     "rejectTitle": "Reject Post",
-    "rejectNote": "Optional note...",
-    "rejectConfirm": "Reject",
+    "rejectMessage": "Mark this post as rejected. You can add an optional note.",
+    "notePlaceholder": "Optional note about why this was rejected...",
     "cancel": "Cancel",
-    "acceptPatternTitle": "Accept Entire Pattern?",
-    "acceptPatternBody": "This will accept {{count}} posts with the same structure.",
-    "acceptPatternConfirm": "Accept All"
+    "confirm": "Accept",
+    "confirmReject": "Reject",
+    "saving": "Saving...",
+    "pairWillSync": "Translation pair ({{lang}}) will be auto-synced.",
+    "pairDifferent": "Translation pair has different structure — it will need separate review.",
+    "patternTitle": "Accept Entire Pattern",
+    "patternMessage": "This will accept all {{count}} posts with the same structure using the converted output.",
+    "patternWarning": "This cannot be undone. Each post will be saved to WordPress.",
+    "confirmPattern": "Accept All",
+    "patternDoneTitle": "Pattern Accepted",
+    "patternDoneMessage": "{{count}} posts were accepted and saved.",
+    "ok": "OK"
   },
   "pair": {
-    "synced": "Translation pair auto-synced",
-    "different": "Translation pair has different structure — needs separate review"
+    "label": "Translation pair",
+    "autoSynced": "Translation pair auto-synced!",
+    "different": "Translation pair has different structure — needs separate review",
+    "sameStructure": "Same structure (will auto-sync)",
+    "differentStructure": "Different structure"
   }
 }

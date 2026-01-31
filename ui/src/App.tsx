@@ -4,6 +4,7 @@ import { Layout } from './components/Layout/Layout';
 import { ReviewQueue } from './components/ReviewQueue/ReviewQueue';
 import { SourcePreview } from './components/SourcePreview/SourcePreview';
 import { GutenbergEditor } from './components/GutenbergEditor/GutenbergEditor';
+import { ActionBar } from './components/ActionBar/ActionBar';
 
 interface PostDetail {
   post_id: number;
@@ -81,26 +82,51 @@ function SettingsView() {
 export function App() {
   const [activePostId, setActivePostId] = useState<number | null>(null);
   const [activePost, setActivePost] = useState<PostDetail | null>(null);
+  const [queueKey, setQueueKey] = useState(0);
   const getContentRef = useRef<(() => string) | null>(null);
 
   const handlePostLoaded = useCallback((post: PostDetail) => {
     setActivePost(post);
   }, []);
 
+  const handleAction = useCallback(() => {
+    // Refresh the queue after an action
+    setQueueKey((k) => k + 1);
+    setActivePostId(null);
+    setActivePost(null);
+    getContentRef.current = null;
+  }, []);
+
+  const handleNavigate = useCallback((direction: 'prev' | 'next') => {
+    // Navigation handled by queue - emit event
+    window.dispatchEvent(new CustomEvent('vc2gut:navigate', { detail: { direction } }));
+  }, []);
+
   return (
     <Layout
       sidebar={
         <ReviewQueue
+          key={queueKey}
           activePostId={activePostId}
           onSelectPost={setActivePostId}
         />
       }
       main={
-        <ReviewMain
-          postId={activePostId}
-          getContentRef={getContentRef}
-          onPostLoaded={handlePostLoaded}
-        />
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+          <div style={{ flex: 1, overflow: 'hidden' }}>
+            <ReviewMain
+              postId={activePostId}
+              getContentRef={getContentRef}
+              onPostLoaded={handlePostLoaded}
+            />
+          </div>
+          <ActionBar
+            post={activePost}
+            getContent={getContentRef.current}
+            onAction={handleAction}
+            onNavigate={handleNavigate}
+          />
+        </div>
       }
       settingsView={<SettingsView />}
     />
