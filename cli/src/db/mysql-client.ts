@@ -81,7 +81,7 @@ export function discoverConfig(wpRoot?: string): DBConfig {
   );
 }
 
-export async function createConnection(config: DBConfig) {
+export function createConnection(config: DBConfig) {
   return mysql.createPool({
     host: config.host,
     port: config.port,
