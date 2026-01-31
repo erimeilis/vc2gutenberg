@@ -1,0 +1,25 @@
+{
+  "app": {
+    "title": "VC2Gut",
+    "subtitle": "Visual Composer → Gutenberg"
+  },
+  "nav": {
+    "review": "Review",
+    "settings": "Settings"
+  },
+  "theme": {
+    "dark": "Dark",
+    "light": "Light"
+  },
+  "status": {
+    "loading": "Loading...",
+    "error": "Error",
+    "noData": "No data"
+  },
+  "filters": {
+    "all": "All",
+    "status": "Status",
+    "language": "Language",
+    "postType": "Post Type"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "actions": {
+    "accept": "Accept",
+    "acceptPattern": "Accept Pattern ({{count}} pages)",
+    "reject": "Reject → Later",
+    "skip": "Skip",
+    "prev": "Previous",
+    "next": "Next"
+  },
+  "status": {
+    "pending": "Pending",
+    "accepted": "Accepted",
+    "rejected": "Rejected",
+    "skipped": "Skipped"
+  },
+  "flags": {
+    "imageMatchesFeatured": "Matches featured image — will be removed",
+    "imageReview": "Review: keep or remove?",
+    "accordionReview": "Accordion: remove (FAQ) or keep?",
+    "emptyAfterConversion": "Warning: post will be empty after conversion"
+  },
+  "queue": {
+    "title": "Review Queue",
+    "patterns": "Patterns",
+    "posts": "Posts",
+    "noPatterns": "No patterns found",
+    "noPosts": "No posts match filters"
+  },
+  "source": {
+    "title": "Original (VC)",
+    "flagged": "Flagged"
+  },
+  "editor": {
+    "title": "Converted (Gutenberg)"
+  },
+  "dialog": {
+    "rejectTitle": "Reject Post",
+    "rejectNote": "Optional note...",
+    "rejectConfirm": "Reject",
+    "cancel": "Cancel",
+    "acceptPatternTitle": "Accept Entire Pattern?",
+    "acceptPatternBody": "This will accept {{count}} posts with the same structure.",
+    "acceptPatternConfirm": "Accept All"
+  },
+  "pair": {
+    "synced": "Translation pair auto-synced",
+    "different": "Translation pair has different structure — needs separate review"
+  }
+}

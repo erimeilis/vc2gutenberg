@@ -1,0 +1,35 @@
+{
+  "title": "Settings",
+  "appearance": {
+    "title": "Appearance",
+    "theme": "Theme",
+    "language": "Language"
+  },
+  "connection": {
+    "title": "Database Connection",
+    "status": "Status",
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "source": "Source",
+    "autoDiscovered": "Auto-discovered from wp-config.php",
+    "envFile": "Configured via .env",
+    "vcPosts": "Posts with VC",
+    "testConnection": "Test Connection"
+  },
+  "conversion": {
+    "title": "Conversion",
+    "autoSyncTranslations": "Auto-sync translations",
+    "autoRemoveFeatured": "Auto-remove featured images",
+    "backupOriginal": "Backup original content"
+  },
+  "progress": {
+    "title": "Migration Progress",
+    "pending": "Pending",
+    "accepted": "Accepted",
+    "rejected": "Rejected",
+    "skipped": "Skipped",
+    "exportReport": "Export Report",
+    "resetAll": "Reset All",
+    "resetConfirm": "This will reset all conversion data. Are you sure?"
+  }
+}
