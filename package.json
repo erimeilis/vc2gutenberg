@@ -1,0 +1,21 @@
+{
+  "name": "vc2gut",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": ["cli", "ui"],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:cli\" \"npm run dev:ui\"",
+    "dev:cli": "npm run dev -w cli",
+    "dev:ui": "npm run dev -w ui",
+    "build": "npm run build -w cli && npm run build -w ui",
+    "test": "vitest",
+    "lint": "tsc --noEmit -p cli/tsconfig.json && tsc --noEmit -p ui/tsconfig.json"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0",
+    "@types/node": "^22.0.0"
+  }
+}
