@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Button } from '../Button';
 
 interface AcceptDialogProps {
   post: {
@@ -36,12 +37,17 @@ export function AcceptDialog({ post, loading, onConfirm, onCancel }: AcceptDialo
         )}
 
         <div className="dialog-actions">
-          <button className="btn" onClick={onCancel} disabled={loading}>
+          <Button onClick={onCancel} disabled={loading}>
             {t('dialog.cancel')}
-          </button>
-          <button className="btn btn-success" onClick={onConfirm} disabled={loading}>
-            {loading ? t('dialog.saving') : t('dialog.confirm')}
-          </button>
+          </Button>
+          <Button
+            variant="success"
+            loading={loading}
+            loadingText={t('dialog.saving')}
+            onClick={onConfirm}
+          >
+            {t('dialog.confirm')}
+          </Button>
         </div>
       </div>
     </div>

@@ -6,6 +6,7 @@ export interface PatternRow {
   name: string | null;
   post_count: number;
   accepted_count: number;
+  block_recipe: string | null;
   created_at: string;
 }
 
@@ -24,6 +25,7 @@ export interface PostRow {
   reject_note: string | null;
   converted_at: string | null;
   accepted_at: string | null;
+  faq_count: number;
 }
 
 export interface UpsertPostInput {
@@ -36,6 +38,7 @@ export interface UpsertPostInput {
   original_content: string;
   converted_content: string;
   flagged_elements?: string | null;
+  faq_count?: number;
 }
 
 export interface Stats {
@@ -91,6 +94,9 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE INDEX IF NOT EXISTS idx_posts_pattern ON posts(pattern_id);
 CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status);
 CREATE INDEX IF NOT EXISTS idx_posts_fingerprint ON posts(fingerprint);
+CREATE INDEX IF NOT EXISTS idx_posts_lang ON posts(lang);
+CREATE INDEX IF NOT EXISTS idx_posts_post_type ON posts(post_type);
+CREATE INDEX IF NOT EXISTS idx_posts_status_pattern ON posts(status, pattern_id);
 `;
 
 const DEFAULT_SETTINGS: Record<string, string> = {
@@ -111,6 +117,20 @@ export class AppDB {
 
   private initSchema(): void {
     this.db.exec(SCHEMA);
+
+    // Migrate: add block_recipe column if missing
+    try {
+      this.db.exec('ALTER TABLE patterns ADD COLUMN block_recipe TEXT');
+    } catch {
+      // Column already exists
+    }
+
+    // Migrate: add faq_count column if missing
+    try {
+      this.db.exec('ALTER TABLE posts ADD COLUMN faq_count INTEGER DEFAULT 0');
+    } catch {
+      // Column already exists
+    }
 
     // Insert default settings if not present
     const insertSetting = this.db.prepare(
@@ -183,12 +203,16 @@ export class AppDB {
     this.db.prepare('UPDATE patterns SET accepted_count = accepted_count + 1 WHERE id = ?').run(patternId);
   }
 
+  updatePatternRecipe(patternId: number, recipe: string | null): void {
+    this.db.prepare('UPDATE patterns SET block_recipe = ? WHERE id = ?').run(recipe, patternId);
+  }
+
   // Posts
   upsertPost(input: UpsertPostInput): void {
     this.db
       .prepare(
-        `INSERT INTO posts (post_id, post_type, lang, translation_pair_id, pattern_id, fingerprint, original_content, converted_content, flagged_elements, converted_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+        `INSERT INTO posts (post_id, post_type, lang, translation_pair_id, pattern_id, fingerprint, original_content, converted_content, flagged_elements, faq_count, converted_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
          ON CONFLICT(post_id) DO UPDATE SET
            post_type = excluded.post_type,
            lang = excluded.lang,
@@ -198,6 +222,7 @@ export class AppDB {
            original_content = excluded.original_content,
            converted_content = excluded.converted_content,
            flagged_elements = excluded.flagged_elements,
+           faq_count = excluded.faq_count,
            converted_at = datetime('now')`,
       )
       .run(
@@ -210,6 +235,7 @@ export class AppDB {
         input.original_content,
         input.converted_content,
         input.flagged_elements ?? null,
+        input.faq_count ?? 0,
       );
   }
 
@@ -221,7 +247,25 @@ export class AppDB {
     return this.db.prepare('SELECT * FROM posts WHERE pattern_id = ? ORDER BY post_id').all(patternId) as PostRow[];
   }
 
-  getPosts(filters?: { status?: string; pattern_id?: number; lang?: string; post_type?: string }): PostRow[] {
+  getNextPendingPost(patternId: number, excludePostId?: number): PostRow | undefined {
+    if (excludePostId) {
+      return this.db.prepare(
+        'SELECT * FROM posts WHERE pattern_id = ? AND status = ? AND post_id != ? ORDER BY post_id LIMIT 1',
+      ).get(patternId, 'pending', excludePostId) as PostRow | undefined;
+    }
+    return this.db.prepare(
+      'SELECT * FROM posts WHERE pattern_id = ? AND status = ? ORDER BY post_id LIMIT 1',
+    ).get(patternId, 'pending') as PostRow | undefined;
+  }
+
+  countPendingPosts(patternId: number): number {
+    const row = this.db.prepare(
+      'SELECT COUNT(*) as count FROM posts WHERE pattern_id = ? AND status = ?',
+    ).get(patternId, 'pending') as { count: number };
+    return row.count;
+  }
+
+  getPosts(filters?: { status?: string; pattern_id?: number; lang?: string; post_type?: string; search?: string; flagType?: string }): PostRow[] {
     let sql = 'SELECT * FROM posts WHERE 1=1';
     const params: unknown[] = [];
 
@@ -240,6 +284,18 @@ export class AppDB {
     if (filters?.post_type) {
       sql += ' AND post_type = ?';
       params.push(filters.post_type);
+    }
+    if (filters?.search) {
+      // Search in original_content and converted_content (case-insensitive via LIKE)
+      sql += ' AND (original_content LIKE ? OR converted_content LIKE ? OR user_edited_content LIKE ?)';
+      const searchPattern = `%${filters.search}%`;
+      params.push(searchPattern, searchPattern, searchPattern);
+    }
+    if (filters?.flagType) {
+      // Filter by flag type in JSON flagged_elements column
+      // flagged_elements is stored as JSON array: [{"type":"accordion",...},...]
+      sql += ' AND flagged_elements LIKE ?';
+      params.push(`%"type":"${filters.flagType}"%`);
     }
 
     sql += ' ORDER BY pattern_id, post_id';
@@ -267,16 +323,38 @@ export class AppDB {
     this.db.prepare('UPDATE posts SET user_edited_content = ? WHERE post_id = ?').run(content, postId);
   }
 
+  updatePostConversion(postId: number, convertedContent: string, flaggedElements: string | null): void {
+    this.db.prepare('UPDATE posts SET converted_content = ?, flagged_elements = ? WHERE post_id = ?')
+      .run(convertedContent, flaggedElements, postId);
+  }
+
+  clearAllConversions(): number {
+    const result = this.db.prepare('UPDATE posts SET converted_content = NULL, flagged_elements = NULL WHERE user_edited_content IS NULL').run();
+    return result.changes;
+  }
+
   // Stats
   getStats(): Stats {
-    const total = (this.db.prepare('SELECT COUNT(*) as count FROM posts').get() as { count: number }).count;
-    const pending = (this.db.prepare("SELECT COUNT(*) as count FROM posts WHERE status = 'pending'").get() as { count: number }).count;
-    const accepted = (this.db.prepare("SELECT COUNT(*) as count FROM posts WHERE status = 'accepted'").get() as { count: number }).count;
-    const rejected = (this.db.prepare("SELECT COUNT(*) as count FROM posts WHERE status = 'rejected'").get() as { count: number }).count;
-    const skipped = (this.db.prepare("SELECT COUNT(*) as count FROM posts WHERE status = 'skipped'").get() as { count: number }).count;
+    const statusRows = this.db.prepare(
+      "SELECT status, COUNT(*) as count FROM posts GROUP BY status",
+    ).all() as { status: string; count: number }[];
     const patterns = (this.db.prepare('SELECT COUNT(*) as count FROM patterns').get() as { count: number }).count;
 
-    return { total, pending, accepted, rejected, skipped, patterns };
+    const counts: Record<string, number> = {};
+    let total = 0;
+    for (const row of statusRows) {
+      counts[row.status] = row.count;
+      total += row.count;
+    }
+
+    return {
+      total,
+      pending: counts['pending'] ?? 0,
+      accepted: counts['accepted'] ?? 0,
+      rejected: counts['rejected'] ?? 0,
+      skipped: counts['skipped'] ?? 0,
+      patterns,
+    };
   }
 
   // Batch operations

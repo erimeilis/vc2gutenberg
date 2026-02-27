@@ -20,6 +20,15 @@
     "all": "All",
     "status": "Status",
     "language": "Language",
-    "postType": "Post Type"
+    "postType": "Post Type",
+    "search": "Search content...",
+    "allStatus": "All statuses",
+    "allLang": "All languages",
+    "allType": "All types",
+    "allFlags": "All flags",
+    "flagAccordion": "FAQ/Accordion",
+    "flagImage": "Missing image",
+    "flagGrid": "Grid/Archive",
+    "flagEmpty": "Empty post"
   }
 }

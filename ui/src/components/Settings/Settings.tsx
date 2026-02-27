@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useApi, patchApi, postApi } from '../../hooks/useApi';
+import { useApi, patchApi } from '../../hooks/useApi';
+import { Button } from '../Button';
 import { ConnectionStatus } from './ConnectionStatus';
 import { ProgressReport } from './ProgressReport';
 import './settings.css';
@@ -112,9 +113,13 @@ export function Settings() {
         <h3>{t('progress.title')}</h3>
         {stats && <ProgressReport stats={stats} />}
         <div className="settings-actions">
-          <button className="btn" onClick={handleExport} disabled={exporting}>
-            {exporting ? t('progress.exporting') : t('progress.export')}
-          </button>
+          <Button
+            loading={exporting}
+            loadingText={t('progress.exporting')}
+            onClick={handleExport}
+          >
+            {t('progress.export')}
+          </Button>
         </div>
       </section>
     </div>

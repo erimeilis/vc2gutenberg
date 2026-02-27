@@ -157,7 +157,8 @@ describe('Full pipeline integration', () => {
     const ast = buildAST(tokenize(FIXTURES.complexNestedContent));
     const result = convertToGutenberg(ast);
 
-    expect(result.blocks).toContain('<!-- wp:columns');
+    // First row: text col + unresolved image col → columns stripped, content unwrapped
+    expect(result.blocks).not.toContain('<!-- wp:columns');
     expect(result.blocks).toContain('Замена матрицы ноутбука');
     // Second row (single col) should be unwrapped
     expect(result.blocks).toContain('Стоимость');
@@ -204,6 +205,21 @@ describe('Full pipeline integration', () => {
     const result = convertToGutenberg(ast);
 
     expect(result.blocks).toContain('Hello World');
+  });
+
+  it('decodes double-encoded (base64 + URL) content in vc_raw_html', () => {
+    // URL-encode HTML first, then base64 — common VC pattern
+    const html = '<h2>FAQ</h2><p>Answer text</p>';
+    const urlEncoded = encodeURIComponent(html);
+    const b64 = Buffer.from(urlEncoded).toString('base64');
+    const content = `[vc_row][vc_column][vc_raw_html]${b64}[/vc_raw_html][/vc_column][/vc_row]`;
+    const ast = buildAST(tokenize(content));
+    const result = convertToGutenberg(ast);
+
+    expect(result.blocks).toContain('FAQ');
+    expect(result.blocks).toContain('Answer text');
+    // Should NOT contain URL-encoded characters
+    expect(result.blocks).not.toContain('%3C');
   });
 
   it('flags vc_basic_grid for removal', () => {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../Button';
 
 interface RejectDialogProps {
   loading: boolean;
@@ -26,16 +27,17 @@ export function RejectDialog({ loading, onConfirm, onCancel }: RejectDialogProps
         />
 
         <div className="dialog-actions">
-          <button className="btn" onClick={onCancel} disabled={loading}>
+          <Button onClick={onCancel} disabled={loading}>
             {t('dialog.cancel')}
-          </button>
-          <button
-            className="btn btn-danger"
+          </Button>
+          <Button
+            variant="danger"
+            loading={loading}
+            loadingText={t('dialog.saving')}
             onClick={() => onConfirm(note || undefined)}
-            disabled={loading}
           >
-            {loading ? t('dialog.saving') : t('dialog.confirmReject')}
-          </button>
+            {t('dialog.confirmReject')}
+          </Button>
         </div>
       </div>
     </div>

@@ -14,13 +14,11 @@ interface Stats {
 }
 
 interface LayoutProps {
-  sidebar: React.ReactNode;
+  sidebar: React.ReactNode | null;
   main: React.ReactNode;
-  settingsView: React.ReactNode;
 }
 
-export function Layout({ sidebar, main, settingsView }: LayoutProps) {
-  const [view, setView] = useState<'review' | 'settings'>('review');
+export function Layout({ sidebar, main }: LayoutProps) {
   const [theme, setTheme] = useState<string>(() => {
     return document.documentElement.getAttribute('data-theme') || 'dark';
   });
@@ -44,21 +42,19 @@ export function Layout({ sidebar, main, settingsView }: LayoutProps) {
   return (
     <div className="app-layout">
       <Header
-        view={view}
-        onViewChange={setView}
         theme={theme}
         onThemeToggle={handleThemeToggle}
         progress={stats ? { accepted: stats.accepted, total: stats.total } : undefined}
       />
 
-      {view === 'review' ? (
+      {sidebar !== null ? (
         <div className="app-body">
           <Sidebar>{sidebar}</Sidebar>
           <main className="app-main">{main}</main>
         </div>
       ) : (
         <div className="app-body">
-          <main className="app-main app-main--full">{settingsView}</main>
+          <main className="app-main app-main--full">{main}</main>
         </div>
       )}
     </div>

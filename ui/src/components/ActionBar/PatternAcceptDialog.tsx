@@ -1,52 +1,103 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useApi, postApi } from '../../hooks/useApi';
+import { useApi, postApi, dispatchStatsChanged } from '../../hooks/useApi';
+import { Button } from '../Button';
+
+interface RecipeNextPost {
+  post_id: number;
+  preview_content: string;
+}
+
+export interface RecipeReviewState {
+  patternId: number;
+  nextPostId: number;
+  previewContent: string;
+  remainingCount: number;
+}
 
 interface PatternAcceptDialogProps {
   post: {
     post_id: number;
+    pattern_id: number;
   };
+  getContent: (() => string) | null;
   onDone: () => void;
   onCancel: () => void;
+  onRecipeReview: (state: RecipeReviewState) => void;
 }
 
-interface PatternInfo {
+interface PatternPreview {
   pattern_id: number;
-  fingerprint: string;
-  post_count: number;
-  sample_shortcode: string;
+  total: number;
+  pending: number;
+  accepted: number;
+  rejected: number;
+  skipped: number;
+  hasRecipe: boolean;
+  pendingPosts: { post_id: number; post_type: string; lang: string | null }[];
 }
 
-export function PatternAcceptDialog({ post, onDone, onCancel }: PatternAcceptDialogProps) {
+interface AcceptWithRecipeResponse {
+  recipe: unknown | null;
+  nextPost: RecipeNextPost | null;
+  remainingCount: number;
+}
+
+export function PatternAcceptDialog({ post, getContent, onDone, onCancel, onRecipeReview }: PatternAcceptDialogProps) {
   const { t } = useTranslation('review');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<string | null>(null);
   const [result, setResult] = useState<{ accepted: number } | null>(null);
 
-  const { data: postDetail } = useApi<{
-    fingerprint: string;
-    pattern_id: number;
-  }>(`/posts/${post.post_id}`);
+  const patternId = post.pattern_id;
 
-  const { data: patterns } = useApi<PatternInfo[]>('/patterns');
+  const { data: preview } = useApi<PatternPreview>(
+    `/patterns/${patternId}/preview`,
+  );
 
-  const pattern = patterns?.find((p) => p.pattern_id === postDetail?.pattern_id);
-
+  // Simple batch accept (existing flow — no recipe)
   const handleAcceptPattern = async () => {
-    if (!pattern) return;
-    setLoading(true);
+    if (!patternId) return;
+    setLoading('batch');
     try {
-      const res = await postApi<{ accepted?: number }>(`/patterns/${pattern.pattern_id}/accept`);
+      const res = await postApi<{ accepted?: number }>(`/patterns/${patternId}/accept`);
       setResult({ accepted: res.accepted ?? 0 });
+      dispatchStatsChanged();
     } catch (err) {
       console.error('[PatternAcceptDialog] Batch accept failed:', err);
     } finally {
-      setLoading(false);
+      setLoading(null);
     }
   };
 
-  useEffect(() => {
-    // auto-close after showing result
-  }, [result]);
+  // Recipe flow: accept current post, compute recipe, preview next
+  const handleAcceptWithRecipe = async () => {
+    if (!patternId || !getContent) return;
+    setLoading('recipe');
+    try {
+      const editedContent = getContent();
+      const res = await postApi<AcceptWithRecipeResponse>(
+        `/patterns/${patternId}/accept-with-recipe`,
+        { currentPostId: post.post_id, editedContent },
+      );
+
+      dispatchStatsChanged();
+      if (res.nextPost) {
+        onRecipeReview({
+          patternId,
+          nextPostId: res.nextPost.post_id,
+          previewContent: res.nextPost.preview_content,
+          remainingCount: res.remainingCount,
+        });
+      } else {
+        // No next post — all done
+        setResult({ accepted: 1 });
+      }
+    } catch (err) {
+      console.error('[PatternAcceptDialog] Accept with recipe failed:', err);
+    } finally {
+      setLoading(null);
+    }
+  };
 
   if (result) {
     return (
@@ -55,9 +106,9 @@ export function PatternAcceptDialog({ post, onDone, onCancel }: PatternAcceptDia
           <h3>{t('dialog.patternDoneTitle')}</h3>
           <p>{t('dialog.patternDoneMessage', { count: result.accepted })}</p>
           <div className="dialog-actions">
-            <button className="btn btn-primary" onClick={onDone}>
+            <Button variant="primary" onClick={onDone}>
               {t('dialog.ok')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -69,31 +120,74 @@ export function PatternAcceptDialog({ post, onDone, onCancel }: PatternAcceptDia
       <div className="dialog" onClick={(e) => e.stopPropagation()}>
         <h3>{t('dialog.patternTitle')}</h3>
 
-        {pattern ? (
+        {preview ? (
           <>
-            <p>
-              {t('dialog.patternMessage', { count: pattern.post_count })}
-            </p>
-            <div className="dialog-code">
-              <code>{pattern.sample_shortcode?.slice(0, 200)}...</code>
+            <div className="dialog-stats">
+              <div className="dialog-stat">
+                <span className="dialog-stat__value">{preview.pending}</span>
+                <span className="dialog-stat__label">will be accepted</span>
+              </div>
+              <div className="dialog-stat">
+                <span className="dialog-stat__value">{preview.total}</span>
+                <span className="dialog-stat__label">total in pattern</span>
+              </div>
+              {preview.accepted > 0 && (
+                <div className="dialog-stat dialog-stat--muted">
+                  <span className="dialog-stat__value">{preview.accepted}</span>
+                  <span className="dialog-stat__label">already accepted</span>
+                </div>
+              )}
             </div>
-            <p className="text-warning">{t('dialog.patternWarning')}</p>
+
+            {preview.pending === 0 ? (
+              <p className="text-muted">No pending posts to accept in this pattern.</p>
+            ) : (
+              <>
+                <div className="dialog-post-list">
+                  {preview.pendingPosts.map((p) => (
+                    <div key={p.post_id} className="dialog-post-item">
+                      <span className="dialog-post-id">#{p.post_id}</span>
+                      <span className="dialog-post-type">{p.post_type}</span>
+                      {p.lang && <span className="dialog-post-lang">{p.lang.toUpperCase()}</span>}
+                    </div>
+                  ))}
+                </div>
+
+                <p className="text-warning">{t('dialog.patternWarning')}</p>
+              </>
+            )}
           </>
         ) : (
           <p className="text-muted">{t('status.loading')}</p>
         )}
 
         <div className="dialog-actions">
-          <button className="btn" onClick={onCancel} disabled={loading}>
+          <Button onClick={onCancel} disabled={!!loading}>
             {t('dialog.cancel')}
-          </button>
-          <button
-            className="btn btn-primary"
+          </Button>
+
+          {/* Recipe flow: accept current + preview next */}
+          {getContent && preview && preview.pending > 1 && (
+            <Button
+              variant="primary"
+              loading={loading === 'recipe'}
+              loadingText={t('dialog.saving')}
+              onClick={handleAcceptWithRecipe}
+            >
+              Accept & Preview Next
+            </Button>
+          )}
+
+          {/* Simple batch accept */}
+          <Button
+            variant="success"
+            loading={loading === 'batch'}
+            loadingText={t('dialog.saving')}
+            disabled={!preview || preview.pending === 0}
             onClick={handleAcceptPattern}
-            disabled={loading || !pattern}
           >
-            {loading ? t('dialog.saving') : t('dialog.confirmPattern')}
-          </button>
+            {preview?.pending ? `Accept All ${preview.pending}` : t('dialog.confirmPattern')}
+          </Button>
         </div>
       </div>
     </div>

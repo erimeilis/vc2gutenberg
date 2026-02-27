@@ -17,7 +17,8 @@ const SELF_CLOSING_TAGS = new Set([
   'vc_gitem_image',
 ]);
 
-const SHORTCODE_REGEX = /\[(\/?)([\w-]+)((?:\s+[\w-]+(?:="[^"]*"|=\S+)?)*)\s*\]/g;
+// Only match VC shortcodes (vc_*) to avoid MS Office comments like [if !supportLists] or [endif]
+const SHORTCODE_REGEX = /\[(\/?)(vc_[\w-]+)((?:\s+[\w-]+(?:="[^"]*"|=\S+)?)*)\s*\]/g;
 
 function parseAttrs(attrString: string): Record<string, string> {
   const attrs: Record<string, string> = {};

@@ -5,6 +5,8 @@ export interface FilterState {
   status: string;
   lang: string;
   postType: string;
+  search: string;
+  flagType: string;
 }
 
 interface FiltersProps {
@@ -17,12 +19,32 @@ export function Filters({ filters, onChange }: FiltersProps) {
 
   return (
     <div className="rq-filters">
+      <div className="rq-search-wrapper">
+        <input
+          type="text"
+          className="rq-search-input"
+          placeholder={t('filters.search')}
+          value={filters.search}
+          onChange={(e) => onChange({ ...filters, search: e.target.value })}
+        />
+        {filters.search && (
+          <button
+            type="button"
+            className="rq-search-clear"
+            onClick={() => onChange({ ...filters, search: '' })}
+            aria-label="Clear search"
+          >
+            ×
+          </button>
+        )}
+      </div>
+
       <select
         value={filters.status}
         onChange={(e) => onChange({ ...filters, status: e.target.value })}
         className="rq-filter-select"
       >
-        <option value="">{t('filters.all')} {t('filters.status')}</option>
+        <option value="">{t('filters.allStatus')}</option>
         <option value="pending">Pending</option>
         <option value="accepted">Accepted</option>
         <option value="rejected">Rejected</option>
@@ -34,7 +56,7 @@ export function Filters({ filters, onChange }: FiltersProps) {
         onChange={(e) => onChange({ ...filters, lang: e.target.value })}
         className="rq-filter-select"
       >
-        <option value="">{t('filters.all')} {t('filters.language')}</option>
+        <option value="">{t('filters.allLang')}</option>
         <option value="uk">UK</option>
         <option value="ru">RU</option>
       </select>
@@ -44,9 +66,21 @@ export function Filters({ filters, onChange }: FiltersProps) {
         onChange={(e) => onChange({ ...filters, postType: e.target.value })}
         className="rq-filter-select"
       >
-        <option value="">{t('filters.all')} {t('filters.postType')}</option>
+        <option value="">{t('filters.allType')}</option>
         <option value="page">Page</option>
         <option value="post">Post</option>
+      </select>
+
+      <select
+        value={filters.flagType}
+        onChange={(e) => onChange({ ...filters, flagType: e.target.value })}
+        className="rq-filter-select"
+      >
+        <option value="">{t('filters.allFlags')}</option>
+        <option value="accordion">{t('filters.flagAccordion')}</option>
+        <option value="image">{t('filters.flagImage')}</option>
+        <option value="grid_item">{t('filters.flagGrid')}</option>
+        <option value="empty_post">{t('filters.flagEmpty')}</option>
       </select>
     </div>
   );

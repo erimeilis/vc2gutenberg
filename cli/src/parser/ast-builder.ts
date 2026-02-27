@@ -52,10 +52,17 @@ export function buildAST(tokens: Token[]): VCNode[] {
         roots.push(node);
       }
     } else if (token.type === 'content') {
-      // Content not inside a shortcode - append to current node or ignore
       if (stack.length > 0) {
         const current = stack[stack.length - 1];
         current.content += token.content!;
+      } else {
+        // Root-level content — preserve as synthetic text node
+        roots.push({
+          tag: '_text',
+          attrs: {},
+          children: [],
+          content: token.content!,
+        });
       }
     }
 

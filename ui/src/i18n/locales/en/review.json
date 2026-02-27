@@ -25,11 +25,19 @@
     "patterns": "Patterns",
     "posts": "Posts",
     "noPatterns": "No patterns found",
-    "noPosts": "No posts match filters"
+    "noPosts": "No posts to review",
+    "noMatches": "No posts match current filters"
   },
   "source": {
     "title": "Original (VC)",
-    "flagged": "Flagged"
+    "flagged": "Flagged",
+    "toggleFaqs": "Toggle linked FAQs",
+    "linkedFaqs": "Linked FAQs",
+    "faqEnabled": "FAQ Block Enabled",
+    "faqDisabled": "FAQ Block Disabled",
+    "faqShortAnswer": "Short answer",
+    "editInAdmin": "Edit in WordPress admin",
+    "viewOnSite": "View on site"
   },
   "editor": {
     "title": "Converted (Gutenberg)"

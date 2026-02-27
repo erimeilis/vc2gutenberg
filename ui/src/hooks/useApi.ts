@@ -15,7 +15,8 @@ export function useApi<T>(endpoint: string): ApiState<T> {
   const [error, setError] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
+    // Only show loading spinner on first fetch (when no data yet)
+    if (data === null) setLoading(true);
     setError(null);
     try {
       const res = await fetch(`${API_BASE}${endpoint}`);
@@ -30,10 +31,21 @@ export function useApi<T>(endpoint: string): ApiState<T> {
     } finally {
       setLoading(false);
     }
-  }, [endpoint]);
+  }, [endpoint]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     fetchData();
+  }, [fetchData]);
+
+  // Auto-refetch when background scan completes or stats change (lazy update, no spinner)
+  useEffect(() => {
+    const handler = () => { fetchData(); };
+    window.addEventListener('vc2gut:scan-complete', handler);
+    window.addEventListener('vc2gut:stats-changed', handler);
+    return () => {
+      window.removeEventListener('vc2gut:scan-complete', handler);
+      window.removeEventListener('vc2gut:stats-changed', handler);
+    };
   }, [fetchData]);
 
   return { data, loading, error, refetch: fetchData };
@@ -50,6 +62,11 @@ export async function postApi<T>(endpoint: string, data?: unknown): Promise<T> {
     throw new Error(body.error || res.statusText);
   }
   return res.json();
+}
+
+/** Notify all useApi('/stats') consumers to refetch after a mutation */
+export function dispatchStatsChanged() {
+  window.dispatchEvent(new CustomEvent('vc2gut:stats-changed'));
 }
 
 export async function patchApi<T>(endpoint: string, data: unknown): Promise<T> {

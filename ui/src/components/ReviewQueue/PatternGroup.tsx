@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { PostItem } from './PostItem';
 import './review-queue.css';
 
@@ -7,6 +7,7 @@ interface Post {
   post_type: string;
   lang: string | null;
   status: string;
+  faq_count: number;
 }
 
 interface PatternGroupProps {
@@ -32,6 +33,13 @@ export function PatternGroup({
   const [expanded, setExpanded] = useState(false);
   const label = name || fingerprint.slice(0, 12);
 
+  // Auto-expand when this pattern contains the active post
+  useEffect(() => {
+    if (activePostId && posts.some((p) => p.post_id === activePostId)) {
+      setExpanded(true);
+    }
+  }, [activePostId, posts]);
+
   return (
     <div className="rq-pattern-group">
       <button
@@ -54,6 +62,7 @@ export function PatternGroup({
               postType={post.post_type}
               lang={post.lang}
               status={post.status}
+              faqCount={post.faq_count}
               isActive={post.post_id === activePostId}
               onClick={() => onSelectPost(post.post_id)}
             />

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 
 interface ProgressReportProps {
   stats: {
@@ -13,7 +14,13 @@ interface ProgressReportProps {
 
 export function ProgressReport({ stats }: ProgressReportProps) {
   const { t } = useTranslation('settings');
-  const pct = stats.total > 0 ? Math.round((stats.accepted / stats.total) * 100) : 0;
+  const animatedTotal = useAnimatedNumber(stats.total);
+  const animatedAccepted = useAnimatedNumber(stats.accepted);
+  const animatedRejected = useAnimatedNumber(stats.rejected);
+  const animatedPending = useAnimatedNumber(stats.pending);
+  const animatedSkipped = useAnimatedNumber(stats.skipped);
+  const animatedPatterns = useAnimatedNumber(stats.patterns);
+  const pct = animatedTotal > 0 ? Math.round((animatedAccepted / animatedTotal) * 100) : 0;
 
   return (
     <div className="progress-report">
@@ -24,27 +31,27 @@ export function ProgressReport({ stats }: ProgressReportProps) {
 
       <div className="progress-stats">
         <div className="stat-item">
-          <span className="stat-value">{stats.total}</span>
+          <span className="stat-value">{animatedTotal}</span>
           <span className="stat-label">{t('progress.total')}</span>
         </div>
         <div className="stat-item">
-          <span className="stat-value text-success">{stats.accepted}</span>
+          <span className="stat-value text-success">{animatedAccepted}</span>
           <span className="stat-label">{t('progress.accepted')}</span>
         </div>
         <div className="stat-item">
-          <span className="stat-value text-danger">{stats.rejected}</span>
+          <span className="stat-value text-danger">{animatedRejected}</span>
           <span className="stat-label">{t('progress.rejected')}</span>
         </div>
         <div className="stat-item">
-          <span className="stat-value text-warning">{stats.pending}</span>
+          <span className="stat-value text-warning">{animatedPending}</span>
           <span className="stat-label">{t('progress.pending')}</span>
         </div>
         <div className="stat-item">
-          <span className="stat-value">{stats.skipped}</span>
+          <span className="stat-value">{animatedSkipped}</span>
           <span className="stat-label">{t('progress.skipped')}</span>
         </div>
         <div className="stat-item">
-          <span className="stat-value text-accent">{stats.patterns}</span>
+          <span className="stat-value text-accent">{animatedPatterns}</span>
           <span className="stat-label">{t('progress.patterns')}</span>
         </div>
       </div>

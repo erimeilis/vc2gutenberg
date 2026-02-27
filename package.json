@@ -3,14 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "^22.0.0 || >=24.0.0"
+  },
   "workspaces": ["cli", "ui"],
   "scripts": {
+    "postinstall": "npm rebuild better-sqlite3 --silent 2>/dev/null || true",
+    "predev": "npm rebuild better-sqlite3 --silent 2>/dev/null || true",
+    "pretest": "npm rebuild better-sqlite3 --silent 2>/dev/null || true",
     "dev": "concurrently \"npm run dev:cli\" \"npm run dev:ui\"",
     "dev:cli": "npm run dev -w cli",
     "dev:ui": "npm run dev -w ui",
     "build": "npm run build -w cli && npm run build -w ui",
     "test": "vitest",
     "lint": "tsc --noEmit -p cli/tsconfig.json && tsc --noEmit -p ui/tsconfig.json"
+  },
+  "overrides": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "concurrently": "^9.2.0",

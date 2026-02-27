@@ -24,7 +24,10 @@ export function startServer(ctx: RouteContext, port: number = DEFAULT_PORT): voi
   const app = createApp(ctx);
 
   app.listen(port, () => {
-    console.log(`\n  VC2Gut API server running at http://localhost:${port}`);
-    console.log(`  Open http://localhost:3000 for the UI\n`);
+    const uiPort = process.env.VITE_PORT || '3000';
+    console.log(`\n  API server:  http://localhost:${port}`);
+    console.log(`  ────────────────────────────────────`);
+    console.log(`  ➜  Open UI:  http://localhost:${uiPort}`);
+    console.log('');
   });
 }

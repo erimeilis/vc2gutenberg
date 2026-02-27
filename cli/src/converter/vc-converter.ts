@@ -24,6 +24,7 @@ import {
   serializeColumns,
   serializeImage,
   serializeSeparator,
+  serializeList,
   serializeButton,
   serializeEmbed,
 } from './gutenberg-serializer';
@@ -44,37 +45,47 @@ const WIDTH_MAP: Record<string, string> = {
  * Decode base64 or URL-encoded content that VC sometimes stores in vc_raw_html.
  */
 function decodeRawContent(content: string): string {
-  const trimmed = content.trim();
+  let result = content.trim();
 
   // Try base64 decode
-  if (/^[A-Za-z0-9+/=\s]+$/.test(trimmed) && trimmed.length > 20) {
+  if (/^[A-Za-z0-9+/=\s]+$/.test(result) && result.length > 20) {
     try {
-      const decoded = Buffer.from(trimmed, 'base64').toString('utf-8');
+      const decoded = Buffer.from(result, 'base64').toString('utf-8');
       // Validate it looks like HTML/text (not binary)
       if (decoded.includes('<') || decoded.includes('&') || /\w/.test(decoded)) {
-        return decoded;
+        result = decoded;
       }
     } catch {
       // Not valid base64, fall through
     }
   }
 
-  // Try URL decode
+  // Try URL decode (handles double-encoding: base64-wrapped URL-encoded content)
   try {
-    const decoded = decodeURIComponent(trimmed);
-    if (decoded !== trimmed) {
-      return decoded;
+    const decoded = decodeURIComponent(result);
+    if (decoded !== result) {
+      result = decoded;
     }
   } catch {
     // Not URL encoded
   }
 
-  return trimmed;
+  return result;
 }
 
 function resolveWidth(width?: string): string | undefined {
   if (!width) return undefined;
   return WIDTH_MAP[width] || width;
+}
+
+/**
+ * Check if a column's converted blocks are effectively empty.
+ * A column is "empty" if it has no blocks, or only contains
+ * unresolved image placeholders (vc-legacy-missing-image).
+ */
+function isColumnEmpty(blocks: string[]): boolean {
+  if (blocks.length === 0) return true;
+  return blocks.every((b) => b.includes('vc-legacy-missing-image'));
 }
 
 function convertNode(
@@ -98,16 +109,34 @@ function convertNode(
           blocks.push(...convertNode(child, flags, options));
         }
       } else if (columns.length > 1) {
-        // Multiple columns → core/columns
-        const serializedCols = columns.map((col) => {
-          const width = resolveWidth(col.attrs.width);
+        // Convert each column's children first
+        const convertedColumns = columns.map((col) => {
           const innerBlocks: string[] = [];
           for (const child of col.children) {
             innerBlocks.push(...convertNode(child, flags, options));
           }
-          return serializeColumn(innerBlocks.join('\n\n'), width);
+          return { col, innerBlocks };
         });
-        blocks.push(serializeColumns(serializedCols));
+
+        // Filter out columns that are empty or contain only unresolved images
+        const substantive = convertedColumns.filter(
+          ({ innerBlocks }) => !isColumnEmpty(innerBlocks),
+        );
+
+        if (substantive.length === 0) {
+          // All columns were empty/image-only — skip entire row
+          break;
+        } else if (substantive.length === 1) {
+          // Only one column has real content → unwrap (no columns block)
+          blocks.push(...substantive[0].innerBlocks);
+        } else {
+          // Multiple substantive columns → core/columns
+          const serializedCols = substantive.map(({ col, innerBlocks }) => {
+            const width = resolveWidth(col.attrs.width);
+            return serializeColumn(innerBlocks.join('\n\n'), width);
+          });
+          blocks.push(serializeColumns(serializedCols));
+        }
       }
       break;
     }
@@ -121,6 +150,7 @@ function convertNode(
       break;
 
     case 'vc_column_text':
+    case '_text':
       // Delegate HTML content to the splitter
       if (node.content) {
         blocks.push(...splitHTMLToBlocks(node.content));
@@ -134,8 +164,29 @@ function convertNode(
     case 'vc_message': {
       const color = node.attrs.message_box_color || 'info';
       const className = `vc-legacy-message vc-legacy-message--${color}`;
-      const text = node.content || '';
-      blocks.push(serializeParagraph(text, { className }));
+      let text = (node.content || '').trim();
+      // Unwrap <p> wrapper to prevent nesting inside serializeParagraph
+      const pMatch = text.match(/^<p[^>]*>([\s\S]*)<\/p>$/i);
+      if (pMatch) {
+        text = pMatch[1].trim();
+      }
+      // If content has block-level elements (lists, headings, tables),
+      // delegate to splitHTMLToBlocks to avoid invalid nesting inside <p>
+      if (/<(?:ul|ol|h[1-6]|table|blockquote|div)[^>]*>/i.test(text)) {
+        const msgBlocks = splitHTMLToBlocks(text);
+        // Add legacy class to the first paragraph block
+        for (let i = 0; i < msgBlocks.length; i++) {
+          if (msgBlocks[i].includes('wp:paragraph -->')) {
+            msgBlocks[i] = msgBlocks[i]
+              .replace('wp:paragraph -->', `wp:paragraph {"className":"${className}"} -->`)
+              .replace(/^(<!-- wp:paragraph[^>]*-->\n<p)/, `$1 class="${className}"`);
+            break;
+          }
+        }
+        blocks.push(...msgBlocks);
+      } else {
+        blocks.push(serializeParagraph(text, { className }));
+      }
       break;
     }
 
@@ -172,14 +223,22 @@ function convertNode(
         break;
       }
 
-      // Flag for review (image URLs need resolution from WP media library)
-      flags.push({
-        type: 'image',
-        description: `Image ID ${imageId} needs URL resolution`,
-        data: { imageId, imgSize: node.attrs.img_size },
-      });
+      const imageUrl = options.attachmentUrls?.get(imageId);
 
-      blocks.push(serializeImage({ id: imageId }));
+      if (!imageUrl) {
+        // Flag for review when URL couldn't be resolved
+        flags.push({
+          type: 'image',
+          description: `Image ID ${imageId} needs URL resolution`,
+          data: { imageId, imgSize: node.attrs.img_size },
+        });
+      }
+
+      blocks.push(serializeImage({
+        id: imageId,
+        url: imageUrl || '',
+        alt: node.attrs.alt || '',
+      }));
       break;
     }
 
@@ -214,13 +273,43 @@ function convertNode(
       break;
     }
 
+    case 'vc_basic_grid':
+    case 'vc_masonry_grid': {
+      // If grid has explicit post IDs in "include", convert to a list of page links
+      const includeAttr = node.attrs.include || '';
+      const postIds = includeAttr
+        .split(',')
+        .map((s: string) => parseInt(s.trim()))
+        .filter((id: number) => id > 0);
+
+      if (postIds.length > 0 && options.postLinks) {
+        const linkItems: string[] = [];
+        for (const id of postIds) {
+          const link = options.postLinks.get(id);
+          if (link) {
+            linkItems.push(`<a href="${link.url}">${link.title}</a>`);
+          }
+        }
+        if (linkItems.length > 0) {
+          blocks.push(serializeList(linkItems));
+          break;
+        }
+      }
+
+      // No include IDs or couldn't resolve — flag for removal
+      flags.push({
+        type: 'grid_item',
+        description: `${node.tag} found - likely archive template, flag for removal`,
+        data: { tag: node.tag },
+      });
+      break;
+    }
+
     case 'vc_gitem':
     case 'vc_gitem_post_title':
     case 'vc_gitem_post_excerpt':
-    case 'vc_gitem_image':
-    case 'vc_basic_grid':
-    case 'vc_masonry_grid': {
-      // Grid items are typically used for archive pages - flag for deletion
+    case 'vc_gitem_image': {
+      // Grid sub-items are handled by vc_basic_grid parent — flag for removal
       flags.push({
         type: 'grid_item',
         description: `${node.tag} found - likely archive template, flag for removal`,
@@ -242,6 +331,44 @@ function convertNode(
   }
 
   return blocks;
+}
+
+/**
+ * Extract all attachment IDs referenced in the AST (for batch URL resolution).
+ */
+export function extractImageIds(ast: VCNode[]): number[] {
+  const ids: number[] = [];
+  function walk(nodes: VCNode[]) {
+    for (const node of nodes) {
+      if (node.tag === 'vc_single_image') {
+        const id = parseInt(node.attrs.image || '0');
+        if (id > 0) ids.push(id);
+      }
+      if (node.children.length > 0) walk(node.children);
+    }
+  }
+  walk(ast);
+  return ids;
+}
+
+/**
+ * Extract all post IDs referenced in vc_basic_grid/vc_masonry_grid "include" attrs.
+ */
+export function extractGridPostIds(ast: VCNode[]): number[] {
+  const ids: number[] = [];
+  function walk(nodes: VCNode[]) {
+    for (const node of nodes) {
+      if ((node.tag === 'vc_basic_grid' || node.tag === 'vc_masonry_grid') && node.attrs.include) {
+        for (const s of node.attrs.include.split(',')) {
+          const id = parseInt(s.trim());
+          if (id > 0) ids.push(id);
+        }
+      }
+      if (node.children.length > 0) walk(node.children);
+    }
+  }
+  walk(ast);
+  return ids;
 }
 
 export function convertToGutenberg(

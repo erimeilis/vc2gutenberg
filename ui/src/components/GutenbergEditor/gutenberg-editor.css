@@ -1,119 +1,311 @@
-/* Gutenberg Editor */
 .gutenberg-editor {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 
-.editor-header {
+.gutenberg-editor .editor-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
 }
 
-.editor-header h3 {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-secondary);
-}
-
-.editor-tabs {
-  display: flex;
-  gap: 4px;
-}
-
-.editor-tabs .btn {
-  font-size: 11px;
-  padding: 3px 10px;
-}
-
-.editor-content {
-  flex: 1;
-  overflow-y: auto;
-}
-
-/* Preview mode */
-.editor-preview {
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.block-preview {
-  position: relative;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-secondary);
-}
-
-.block-label {
-  position: absolute;
-  top: -8px;
-  left: 8px;
-  font-size: 9px;
-  font-weight: 600;
-  text-transform: uppercase;
-  padding: 0 4px;
-  background: var(--bg-secondary);
-  color: var(--accent);
-  border-radius: 2px;
-}
-
-.block-html {
+.gutenberg-editor .editor-header h3 {
+  margin: 0;
   font-size: 14px;
-  line-height: 1.6;
-  color: var(--text-primary);
+  font-weight: 600;
 }
 
-.block-html h1, .block-html h2, .block-html h3,
-.block-html h4, .block-html h5, .block-html h6 {
-  margin: 4px 0;
-  color: var(--text-primary);
-}
-
-.block-html p {
-  margin: 4px 0;
-}
-
-.block-html ul, .block-html ol {
-  padding-left: 20px;
-  margin: 4px 0;
-}
-
-.block-html img {
-  max-width: 100%;
-  height: auto;
+.gutenberg-editor .editor-error-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  background: var(--warning);
+  color: #000;
   border-radius: 4px;
 }
 
-/* Code mode */
-.editor-code {
+/* Toolbar row — fixed at top */
+.gutenberg-editor__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--gb-border, #e2ddd6);
+  flex-shrink: 0;
+  min-height: 48px;
+  overflow-x: auto;
+  background: var(--gb-bg-panel, #f5f3f0);
+}
+
+/* Main body: canvas + sidebar */
+.gutenberg-editor__body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Canvas area — fills remaining space */
+.gutenberg-editor__canvas {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+  min-width: 0;
+}
+
+/* Selection clearer and block tools: min-height fills canvas when content
+   is short, but content can grow beyond to trigger canvas scroll. */
+.gutenberg-editor__selection-clearer {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.gutenberg-editor__block-tools {
+  min-height: 100%;
+  flex: 1;
+}
+
+/* WritingFlow must grow with content, not be clamped to 100% */
+.gutenberg-editor--real .editor-styles-wrapper {
+  min-height: 100%;
+}
+
+/* Make editor canvas fill available space */
+.gutenberg-editor--real .block-editor-block-list__layout {
+  padding: 16px;
+}
+
+/* Inspector sidebar */
+.gutenberg-editor__sidebar {
+  width: 280px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--gb-border, #e2ddd6);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--gb-bg-panel, #f5f3f0);
+}
+
+.gutenberg-editor__sidebar-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--gb-border, #e2ddd6);
+  flex-shrink: 0;
+}
+
+.gutenberg-editor__sidebar-header h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--gb-text-secondary, #6b6560);
+}
+
+.gutenberg-editor__sidebar-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Style the inspector panels to fit the sidebar */
+.gutenberg-editor__sidebar .block-editor-block-inspector {
+  padding: 0;
+}
+
+.gutenberg-editor__sidebar .components-panel {
+  border: none;
+}
+
+.gutenberg-editor__sidebar .components-panel__body {
+  border-top: 1px solid var(--gb-border, #e2ddd6);
+  border-bottom: none;
+}
+
+.gutenberg-editor__sidebar .components-panel__body-title {
+  font-size: 13px;
+}
+
+/* ===== Always-light warm editor theme =====
+ * The Gutenberg editor area stays light regardless of app theme.
+ * Uses a warm yellowish tint for a pleasant editing experience.
+ */
+.gutenberg-editor--real {
+  --gb-bg: #faf8f5;
+  --gb-bg-panel: #f5f3f0;
+  --gb-border: #e2ddd6;
+  --gb-text: #1e1e1e;
+  --gb-text-secondary: #6b6560;
+}
+
+.gutenberg-editor--real .editor-styles-wrapper {
+  background: var(--gb-bg);
+  color: var(--gb-text);
+}
+
+/* Override app dark theme vars for editor chrome */
+[data-theme="dark"] .gutenberg-editor__toolbar {
+  background: var(--gb-bg-panel);
+  border-color: var(--gb-border);
+  color: var(--gb-text);
+}
+
+[data-theme="dark"] .gutenberg-editor__sidebar {
+  background: var(--gb-bg-panel);
+  border-color: var(--gb-border);
+  color: var(--gb-text);
+}
+
+[data-theme="dark"] .gutenberg-editor__sidebar-header {
+  border-color: var(--gb-border);
+}
+
+[data-theme="dark"] .gutenberg-editor__sidebar-header h3 {
+  color: var(--gb-text-secondary);
+}
+
+[data-theme="dark"] .gutenberg-editor__sidebar .components-panel__body-title button {
+  color: var(--gb-text);
+}
+
+/* Ensure WP component inputs/labels remain dark text in light editor */
+.gutenberg-editor--real .components-base-control__label,
+.gutenberg-editor--real .components-input-control__label,
+.gutenberg-editor--real .components-text-control__label,
+.gutenberg-editor--real .components-select-control__label {
+  color: var(--gb-text);
+}
+
+.gutenberg-editor--real .components-text-control__input,
+.gutenberg-editor--real .components-select-control__input,
+.gutenberg-editor--real input[type="text"],
+.gutenberg-editor--real input[type="number"],
+.gutenberg-editor--real select,
+.gutenberg-editor--real textarea {
+  background: #fff;
+  color: var(--gb-text);
+  border-color: var(--gb-border);
+}
+
+.gutenberg-editor--real .components-panel__body {
+  border-color: var(--gb-border);
+}
+
+/* Toolbar buttons — keep readable in light mode */
+.gutenberg-editor__toolbar .components-button {
+  color: var(--gb-text);
+}
+
+.gutenberg-editor__toolbar .components-button:hover {
+  color: var(--gb-text);
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.gutenberg-editor__toolbar .components-button.is-pressed {
+  background: rgba(0, 0, 0, 0.1);
+  color: var(--gb-text);
+}
+
+/* Block toolbar — make sure it's visible and well-positioned */
+.gutenberg-editor__toolbar .block-editor-block-toolbar {
+  flex-grow: 1;
+}
+
+/* Popover z-index fix */
+.gutenberg-editor .components-popover {
+  z-index: 100000;
+}
+
+/* Fix WordPress block movers / drag handle visibility */
+.gutenberg-editor .block-editor-block-mover {
+  display: flex;
+}
+
+/* Make block drag handle visible on hover */
+.gutenberg-editor .block-editor-block-list__block:hover .block-editor-block-mover {
+  opacity: 1;
+}
+
+/* Ensure block outline/selection is visible */
+.gutenberg-editor .block-editor-block-list__block.is-selected {
+  outline: 1.5px solid var(--wp-admin-theme-color, #007cba);
+}
+
+/* Code mode fallback */
+.gutenberg-editor .editor-code {
   width: 100%;
   height: 100%;
-  padding: 12px;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  padding: 16px;
+  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-size: 13px;
   line-height: 1.6;
+  background: var(--bg-secondary);
   color: var(--text-primary);
-  background: var(--bg-primary);
   border: none;
   resize: none;
   outline: none;
+  tab-size: 2;
 }
 
-/* Block type colors */
-.block-preview--paragraph { border-left: 3px solid var(--text-secondary); }
-.block-preview--heading { border-left: 3px solid var(--accent); }
-.block-preview--columns { border-left: 3px solid var(--success); }
-.block-preview--image { border-left: 3px solid var(--warning); }
-.block-preview--list { border-left: 3px solid #a78bfa; }
-.block-preview--separator { border-left: 3px solid var(--border); }
-.block-preview--button { border-left: 3px solid var(--accent); }
+/* Editor content area (code mode fallback) */
+.gutenberg-editor .editor-content {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+}
+
+/* Fix block-editor popover containers */
+.gutenberg-editor .block-editor-inserter__popover,
+.gutenberg-editor .block-editor-block-popover {
+  z-index: 100001;
+}
+
+/* Inserter button styling */
+.gutenberg-editor__toolbar .block-editor-inserter {
+  flex-shrink: 0;
+}
+
+/* Fix block appender position */
+.gutenberg-editor .block-editor-default-block-appender {
+  margin-top: 12px;
+}
+
+/* ===== Clean up inspector sidebar control borders =====
+ * WordPress inspector uses <fieldset> elements with visible borders
+ * for spacing, border, and radius controls. Remove them.
+ */
+
+/* Kill borders on ALL fieldsets in the sidebar */
+.gutenberg-editor__sidebar fieldset {
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  min-inline-size: 0 !important;
+}
+
+/* Also target by class name for specificity */
+.gutenberg-editor__sidebar .components-spacing-sizes-control,
+.gutenberg-editor__sidebar .components-border-radius-control,
+.gutenberg-editor__sidebar .components-border-control {
+  border: none !important;
+}
+
+/* Panel sections — clean borders */
+.gutenberg-editor--real .components-tools-panel {
+  border: none;
+  border-top: 1px solid var(--gb-border);
+}
+
+.gutenberg-editor--real .components-panel__body .components-base-control {
+  border: none;
+}
+
+/* Spacing control labels — clean up */
+.gutenberg-editor__sidebar .components-tools-panel-header {
+  border-bottom: 1px solid var(--gb-border);
+}

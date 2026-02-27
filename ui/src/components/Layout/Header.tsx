@@ -1,17 +1,22 @@
 import { useTranslation } from 'react-i18next';
+import { NavLink } from 'react-router-dom';
+import { Button } from '../Button';
+import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 
 interface HeaderProps {
-  view: 'review' | 'settings';
-  onViewChange: (view: 'review' | 'settings') => void;
   theme: string;
   onThemeToggle: () => void;
   progress?: { accepted: number; total: number };
 }
 
-export function Header({ view, onViewChange, theme, onThemeToggle, progress }: HeaderProps) {
+export function Header({ theme, onThemeToggle, progress }: HeaderProps) {
   const { t } = useTranslation('common');
-  const pct = progress && progress.total > 0
-    ? Math.round((progress.accepted / progress.total) * 100)
+  const accepted = progress?.accepted ?? 0;
+  const total = progress?.total ?? 0;
+  const animatedAccepted = useAnimatedNumber(accepted);
+  const animatedTotal = useAnimatedNumber(total);
+  const pct = animatedTotal > 0
+    ? Math.round((animatedAccepted / animatedTotal) * 100)
     : 0;
 
   return (
@@ -22,32 +27,32 @@ export function Header({ view, onViewChange, theme, onThemeToggle, progress }: H
       </div>
 
       <div className="header-center">
-        {progress && progress.total > 0 && (
+        {total > 0 && (
           <div className="progress-bar">
             <div className="progress-fill" style={{ width: `${pct}%` }} />
-            <span className="progress-text">{pct}% ({progress.accepted}/{progress.total})</span>
+            <span className="progress-text">{pct}% ({animatedAccepted}/{animatedTotal})</span>
           </div>
         )}
       </div>
 
       <div className="header-right">
         <nav className="header-nav">
-          <button
-            className={`btn ${view === 'review' ? 'btn-primary' : ''}`}
-            onClick={() => onViewChange('review')}
+          <NavLink
+            to="/review"
+            className={({ isActive }) => `btn btn--md ${isActive ? 'btn--primary' : 'btn--default'}`}
           >
             {t('nav.review')}
-          </button>
-          <button
-            className={`btn ${view === 'settings' ? 'btn-primary' : ''}`}
-            onClick={() => onViewChange('settings')}
+          </NavLink>
+          <NavLink
+            to="/settings"
+            className={({ isActive }) => `btn btn--md ${isActive ? 'btn--primary' : 'btn--default'}`}
           >
-            ⚙ {t('nav.settings')}
-          </button>
+            {t('nav.settings')}
+          </NavLink>
         </nav>
-        <button className="btn" onClick={onThemeToggle}>
+        <Button size="sm" onClick={onThemeToggle}>
           {theme === 'dark' ? '☀' : '🌙'}
-        </button>
+        </Button>
       </div>
     </header>
   );

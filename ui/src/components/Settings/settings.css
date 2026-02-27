@@ -87,7 +87,7 @@
 .progress-bar-fill {
   height: 100%;
   background: var(--success);
-  transition: width var(--transition);
+  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .progress-bar-label {
@@ -117,6 +117,7 @@
 .stat-value {
   font-size: 20px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-label {

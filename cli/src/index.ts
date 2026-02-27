@@ -52,7 +52,13 @@ async function main() {
     console.log('  Server will start but scan/accept features will be unavailable.');
   }
 
-  // 4. Scan if first run or --scan flag
+  // 4. Clear cached conversions so converter changes take effect
+  const cleared = appDb.clearAllConversions();
+  if (cleared > 0) {
+    console.log(`\nCleared ${cleared} cached conversions (will re-convert on view)`);
+  }
+
+  // 5. Scan if first run or --scan flag
   const shouldScan = process.argv.includes('--scan') || appDb.getStats().total === 0;
   if (shouldScan) {
     console.log('\nScanning WordPress for Visual Composer content...');
@@ -68,7 +74,7 @@ async function main() {
     console.log(`\nUsing existing data: ${stats.total} posts, ${stats.patterns} patterns`);
   }
 
-  // 5. Start Express server
+  // 6. Start Express server
   startServer({ appDb, wpPool, wpPrefix: dbConfig.table_prefix }, PORT);
 }
 
